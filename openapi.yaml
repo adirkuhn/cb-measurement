@@ -1,0 +1,33 @@
+openapi: 3.1.0
+info:
+  title: CB Measurement endpoints
+  version: 1.1.0
+  description: |
+    Endpoints of the cb-measurement plugin. Validation lives in src/TagSeen.php.
+    The upload to Google Ads itself runs on the host (tools/ads_conversion_upload.py),
+    using the Event contract of Google's Data Manager API (POST v1/events:ingest).
+paths:
+  /wp-admin/admin-ajax.php?action=cb_measurement_tag_seen:
+    post:
+      summary: Thank-you page reports that Google's tag script loaded for an order
+      description: |
+        Sent with navigator.sendBeacon from the order-received page. Orders that never
+        send it, and whose buyer accepted marketing cookies, get a server-side backup
+        conversion. The order key authorises the call (pages can be cached, so no nonce).
+        Idempotent.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [action, order_id, key]
+              additionalProperties: false
+              properties:
+                action: { type: string, const: cb_measurement_tag_seen }
+                order_id: { type: string, pattern: '^[1-9][0-9]{0,9}$' }
+                key: { type: string, pattern: '^wc_order_[A-Za-z0-9]{1,32}$' }
+      responses:
+        '204': { description: Stored (or already stored) }
+        '400': { description: Malformed order_id or key }
+        '404': { description: No order with this ID and key }
